@@ -1,10 +1,10 @@
-class JiraStilLayiheIdareetmesi {
+class TaskFlowLayiheIdareetmesi {
     constructor() {
-        this.meseleleri = JSON.parse(localStorage.getItem('jira_meseleleri')) || [];
-        this.layiheler = JSON.parse(localStorage.getItem('jira_layiheler')) || [
+        this.meseleleri = JSON.parse(localStorage.getItem('taskflow_meseleleri')) || [];
+        this.layiheler = JSON.parse(localStorage.getItem('taskflow_layiheler')) || [
             { id: 'default', name: 'Əsas Layihə', key: 'PROJ' }
         ];
-        this.sprintler = JSON.parse(localStorage.getItem('jira_sprintler')) || [
+        this.sprintler = JSON.parse(localStorage.getItem('taskflow_sprintler')) || [
             { id: 'sprint1', name: 'Sprint 1', startDate: null, endDate: null, goal: '', active: false }
         ];
         this.istifadeciler = [
@@ -955,9 +955,9 @@ class JiraStilLayiheIdareetmesi {
     }
 
     yaddaşaSaxla() {
-        localStorage.setItem('jira_meseleleri', JSON.stringify(this.meseleleri));
-        localStorage.setItem('jira_layiheler', JSON.stringify(this.layiheler));
-        localStorage.setItem('jira_sprintler', JSON.stringify(this.sprintler));
+        localStorage.setItem('taskflow_meseleleri', JSON.stringify(this.meseleleri));
+        localStorage.setItem('taskflow_layiheler', JSON.stringify(this.layiheler));
+        localStorage.setItem('taskflow_sprintler', JSON.stringify(this.sprintler));
     }
 
     htmliTəmiztə(metn) {
@@ -968,4 +968,4 @@ class JiraStilLayiheIdareetmesi {
 }
 
 // Tətbiqi başlat
-const app = new JiraStilLayiheIdareetmesi();
+const app = new TaskFlowLayiheIdareetmesi();

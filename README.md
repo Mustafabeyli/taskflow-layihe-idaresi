@@ -1,6 +1,6 @@
-# 📊 Jira Tipli Layihə İdarəetmə Sistemi
+# 📊 TaskFlow - Layihə İdarəetmə Sistemi
 
-Azərbaycan dilində tam funksional Jira tipli layihə idarəetmə tətbiqi.
+Azərbaycan dilində tam funksional layihə idarəetmə tətbiqi.
 
 ## 🚀 Xüsusiyyətlər
 
