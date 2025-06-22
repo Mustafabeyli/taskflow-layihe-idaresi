@@ -1,0 +1,4 @@
+
+red,qirmizi
+mouse,sican
+tea,cay

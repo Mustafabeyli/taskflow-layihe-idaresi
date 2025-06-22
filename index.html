@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jira Tipli Layihə İdarəetmə Sistemi</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h1>📊 Jira Tipli Layihə İdarəetmə</h1>
+                <div class="project-selector">
+                    <select id="projectSelect">
+                        <option value="default">Əsas Layihə</option>
+                    </select>
+                    <button id="createProjectBtn" class="btn-small">+ Layihə</button>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="view-toggle">
+                    <button id="listViewBtn" class="view-btn active">📋 Siyahı</button>
+                    <button id="kanbanViewBtn" class="view-btn">📋 Kanban</button>
+                    <button id="calendarViewBtn" class="view-btn">📅 Təqvim</button>
+                </div>
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Məsələləri axtar..." class="search-input">
+                    <button id="searchBtn" class="search-btn">🔍</button>
+                </div>
+                <button id="createIssueBtn" class="btn-primary">+ Məsələ Yarat</button>
+                <div class="dropdown">
+                    <button class="dropdown-btn">⋮</button>
+                    <div class="dropdown-content">
+                        <button id="exportBtn">📤 İxrac</button>
+                        <button id="importBtn">📥 İdxal</button>
+                        <input type="file" id="importFile" accept=".json" style="display: none;">
+                        <button id="sprintManagementBtn">🏃 Sprint İdarəsi</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <div class="sidebar">
+                <div class="sprint-info">
+                    <h3>Cari Sprint</h3>
+                    <div class="sprint-details">
+                        <div class="sprint-name" id="currentSprintName">Sprint 1</div>
+                        <div class="sprint-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="sprintProgress"></div>
+                            </div>
+                            <span id="sprintProgressText">0% Tamamlandı</span>
+                        </div>
+                        <div class="sprint-dates">
+                            <small id="sprintDates">Aktiv sprint yoxdur</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filters-section">
+                    <h3>Filtrlər</h3>
+                    <div class="filter-group">
+                        <label>Məsələ Növü:</label>
+                        <div class="filter-options">
+                            <label><input type="checkbox" value="story" checked> 📘 Hekayə</label>
+                            <label><input type="checkbox" value="task" checked> ✅ Tapşırıq</label>
+                            <label><input type="checkbox" value="bug" checked> 🐛 Xəta</label>
+                            <label><input type="checkbox" value="epic" checked> 📚 Epik</label>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Status:</label>
+                        <div class="filter-options">
+                            <label><input type="checkbox" value="todo" checked> Ediləcək</label>
+                            <label><input type="checkbox" value="in-progress" checked> İcrada</label>
+                            <label><input type="checkbox" value="done" checked> Bitdi</label>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Prioritet:</label>
+                        <div class="filter-options">
+                            <label><input type="checkbox" value="highest" checked> 🔴 Ən Yüksək</label>
+                            <label><input type="checkbox" value="high" checked> 🟠 Yüksək</label>
+                            <label><input type="checkbox" value="medium" checked> 🟡 Orta</label>
+                            <label><input type="checkbox" value="low" checked> 🟢 Aşağı</label>
+                            <label><input type="checkbox" value="lowest" checked> 🔵 Ən Aşağı</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quick-stats">
+                    <h3>Sprint Statistikaları</h3>
+                    <div class="stat-item">
+                        <span>📋 Ümumi Məsələlər</span>
+                        <span id="totalIssues">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>🚧 İcrada</span>
+                        <span id="inProgressIssues">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>✅ Tamamlanmış</span>
+                        <span id="completedIssues">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>📊 Hekayə Balları</span>
+                        <span id="totalStoryPoints">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="main-content">
+                <!-- Siyahı Görünüşü -->
+                <div id="listView" class="view-content active">
+                    <div class="toolbar">
+                        <div class="sort-options">
+                            <label>Sırala:</label>
+                            <select id="sortSelect">
+                                <option value="created">Yaradılma Tarixi</option>
+                                <option value="updated">Yenilənmə Tarixi</option>
+                                <option value="priority">Prioritet</option>
+                                <option value="status">Status</option>
+                                <option value="assignee">Təyin Edilmiş</option>
+                            </select>
+                            <button id="sortOrderBtn" class="sort-order-btn">↓</button>
+                        </div>
+                    </div>
+                    
+                    <div class="issues-list" id="issuesList">
+                    </div>
+                </div>
+
+                <!-- Kanban Görünüşü -->
+                <div id="kanbanView" class="view-content">
+                    <div class="kanban-board">
+                        <div class="kanban-column" data-status="todo">
+                            <div class="column-header">
+                                <h3>📝 Ediləcək</h3>
+                                <span class="issue-count" id="todoCount">0</span>
+                            </div>
+                            <div class="column-content" id="todoColumn"></div>
+                        </div>
+                        <div class="kanban-column" data-status="in-progress">
+                            <div class="column-header">
+                                <h3>🚧 İcrada</h3>
+                                <span class="issue-count" id="inProgressCount">0</span>
+                            </div>
+                            <div class="column-content" id="inProgressColumn"></div>
+                        </div>
+                        <div class="kanban-column" data-status="done">
+                            <div class="column-header">
+                                <h3>✅ Bitdi</h3>
+                                <span class="issue-count" id="doneCount">0</span>
+                            </div>
+                            <div class="column-content" id="doneColumn"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Təqvim Görünüşü -->
+                <div id="calendarView" class="view-content">
+                    <div class="calendar-header">
+                        <button id="prevMonth">‹</button>
+                        <span id="currentMonth"></span>
+                        <button id="nextMonth">›</button>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Məsələ Yaratma/Redaktə Modalı -->
+        <div id="issueModal" class="modal">
+            <div class="modal-content large">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Məsələ Yarat</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Məsələ Növü:</label>
+                            <select id="issueType">
+                                <option value="story">📘 Hekayə</option>
+                                <option value="task">✅ Tapşırıq</option>
+                                <option value="bug">🐛 Xəta</option>
+                                <option value="epic">📚 Epik</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Prioritet:</label>
+                            <select id="issuePriority">
+                                <option value="lowest">🔵 Ən Aşağı</option>
+                                <option value="low">🟢 Aşağı</option>
+                                <option value="medium" selected>🟡 Orta</option>
+                                <option value="high">🟠 Yüksək</option>
+                                <option value="highest">🔴 Ən Yüksək</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Xülasə:</label>
+                        <input type="text" id="issueSummary" placeholder="Məsələnin xülasəsi...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Təsvir:</label>
+                        <textarea id="issueDescription" placeholder="Məsələnin təsviri..." rows="6"></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Təyin Edilmiş:</label>
+                            <select id="issueAssignee">
+                                <option value="">Təyin Edilməyib</option>
+                                <option value="john.doe">Con Do</option>
+                                <option value="jane.smith">Ceyn Smit</option>
+                                <option value="bob.johnson">Bob Conson</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Raportçu:</label>
+                            <select id="issueReporter">
+                                <option value="current-user">Cari İstifadəçi</option>
+                                <option value="john.doe">Con Do</option>
+                                <option value="jane.smith">Ceyn Smit</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Hekayə Balları:</label>
+                            <select id="storyPoints">
+                                <option value="">Qiymətləndirilməyib</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="5">5</option>
+                                <option value="8">8</option>
+                                <option value="13">13</option>
+                                <option value="21">21</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sprint:</label>
+                            <select id="issueSprint">
+                                <option value="">Backlog</option>
+                                <option value="current">Cari Sprint</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Son Tarix:</label>
+                        <input type="date" id="issueDueDate">
+                    </div>
+                    
+                    <div class="form-group" id="epicSection" style="display: none;">
+                        <label>Epik:</label>
+                        <select id="epicSelect">
+                            <option value="">Epik Yoxdur</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="saveIssue" class="btn-primary">Məsələ Yarat</button>
+                    <button id="cancelIssue" class="btn-secondary">Ləğv Et</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Məsələ Təfərrüatları Modalı -->
+        <div id="issueDetailsModal" class="modal">
+            <div class="modal-content extra-large">
+                <div class="modal-header">
+                    <div class="issue-header">
+                        <span id="issueKey" class="issue-key">PROJ-1</span>
+                        <h2 id="issueTitle">Məsələ Başlığı</h2>
+                    </div>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="issue-details-layout">
+                        <div class="issue-main">
+                            <div class="issue-section">
+                                <h3>Təsvir</h3>
+                                <div id="issueDetailDescription" class="description-content"></div>
+                            </div>
+                            
+                            <div class="issue-section">
+                                <h3>Fəaliyyət</h3>
+                                <div class="activity-section">
+                                    <div class="comment-form">
+                                        <textarea id="newComment" placeholder="Şərh əlavə et..." rows="3"></textarea>
+                                        <button id="addCommentBtn" class="btn-small">Şərh Əlavə Et</button>
+                                    </div>
+                                    <div id="activityLog" class="activity-log"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="issue-sidebar">
+                            <div class="issue-actions">
+                                <button id="editIssueBtn" class="btn-primary">Redaktə Et</button>
+                                <button id="deleteIssueBtn" class="btn-danger">Sil</button>
+                            </div>
+                            
+                            <div class="issue-properties">
+                                <div class="property-group">
+                                    <label>Status:</label>
+                                    <select id="issueStatusSelect">
+                                        <option value="todo">Ediləcək</option>
+                                        <option value="in-progress">İcrada</option>
+                                        <option value="done">Bitdi</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Növ:</label>
+                                    <span id="issueTypeDisplay"></span>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Prioritet:</label>
+                                    <span id="issuePriorityDisplay"></span>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Təyin Edilmiş:</label>
+                                    <span id="issueAssigneeDisplay">Təyin Edilməyib</span>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Raportçu:</label>
+                                    <span id="issueReporterDisplay"></span>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Hekayə Balları:</label>
+                                    <span id="issueStoryPointsDisplay">Qiymətləndirilməyib</span>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Son Tarix:</label>
+                                    <span id="issueDueDateDisplay">Yoxdur</span>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Yaradılıb:</label>
+                                    <span id="issueCreatedDisplay"></span>
+                                </div>
+                                
+                                <div class="property-item">
+                                    <label>Yenilənib:</label>
+                                    <span id="issueUpdatedDisplay"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sprint İdarəsi Modalı -->
+        <div id="sprintModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Sprint İdarəsi</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="sprint-actions">
+                        <button id="startSprintBtn" class="btn-primary">Sprint Başlat</button>
+                        <button id="completeSprintBtn" class="btn-secondary">Sprint Tamamla</button>
+                        <button id="createSprintBtn" class="btn-small">Sprint Yarat</button>
+                    </div>
+                    
+                    <div class="sprint-settings">
+                        <div class="form-group">
+                            <label>Sprint Adı:</label>
+                            <input type="text" id="sprintName" placeholder="Sprint adı...">
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Başlama Tarixi:</label>
+                                <input type="date" id="sprintStartDate">
+                            </div>
+                            <div class="form-group">
+                                <label>Bitiş Tarixi:</label>
+                                <input type="date" id="sprintEndDate">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Sprint Məqsədi:</label>
+                            <textarea id="sprintGoal" placeholder="Sprint məqsədi..." rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="saveSprintBtn" class="btn-primary">Sprinti Saxla</button>
+                    <button id="cancelSprintBtn" class="btn-secondary">Ləğv Et</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+print('Melimm Qulluqunayammm')
