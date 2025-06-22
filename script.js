@@ -1,14 +1,283 @@
+// Authentication və İstifadəçi İdarəsi Sistemi
+class TaskFlowAuth {
+    constructor() {
+        this.cariIstifadeci = null;
+        this.istifadeciler = JSON.parse(localStorage.getItem('taskflow_users')) || {};
+        this.sessiyalar = JSON.parse(localStorage.getItem('taskflow_sessions')) || {};
+        this.init();
+    }
+
+    init() {
+        // Mövcud sessiya yoxla
+        const savedSession = localStorage.getItem('taskflow_current_session');
+        if (savedSession) {
+            const session = JSON.parse(savedSession);
+            if (this.sessionGecerlidirmi(session)) {
+                this.cariIstifadeci = this.istifadeciler[session.userId];
+                this.showMainApp();
+                return;
+            }
+        }
+        this.showLandingPage();
+    }
+
+    // Parol şifrələmə (sadə hash)
+    hashPassword(password) {
+        let hash = 0;
+        for (let i = 0; i < password.length; i++) {
+            const char = password.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash; // 32bit integer-ə çevir
+        }
+        return Math.abs(hash).toString(16);
+    }
+
+    // Email formatı yoxla
+    emailGecerlidirmi(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+
+    // İstifadəçi adı mövcudluğunu yoxla
+    istifadeciAdiMovcuddurmu(username) {
+        return Object.values(this.istifadeciler).some(user => user.username === username);
+    }
+
+    // Email mövcudluğunu yoxla
+    emailMovcuddurmu(email) {
+        return Object.values(this.istifadeciler).some(user => user.email === email);
+    }
+
+    // İstifadəçi qeydiyyatı
+    qeydiyyat(userData) {
+        const { firstName, lastName, username, email, password, confirmPassword } = userData;
+
+        // Validasiya
+        if (!firstName || !lastName || !username || !email || !password) {
+            throw new Error('Bütün sahələr mütləqdir');
+        }
+
+        if (password !== confirmPassword) {
+            throw new Error('Parollar uyğun gəlmir');
+        }
+
+        if (password.length < 6) {
+            throw new Error('Parol ən azı 6 simvol olmalıdır');
+        }
+
+        if (!this.emailGecerlidirmi(email)) {
+            throw new Error('Email formatı düzgün deyil');
+        }
+
+        if (this.istifadeciAdiMovcuddurmu(username)) {
+            throw new Error('Bu istifadəçi adı artıq mövcuddur');
+        }
+
+        if (this.emailMovcuddurmu(email)) {
+            throw new Error('Bu email artıq qeydiyyatdan keçib');
+        }
+
+        // Yeni istifadəçi yarat
+        const userId = Date.now().toString();
+        const user = {
+            id: userId,
+            firstName,
+            lastName,
+            username,
+            email,
+            password: this.hashPassword(password),
+            joinDate: new Date().toISOString(),
+            avatar: '👤',
+            isEmailVerified: false,
+            stats: {
+                issuesCreated: 0,
+                issuesCompleted: 0,
+                activeProjects: 0
+            }
+        };
+
+        this.istifadeciler[userId] = user;
+        this.saveUsers();
+
+        // Avtomatik giriş
+        this.createSession(user);
+        return user;
+    }
+
+    // İstifadəçi girişi
+    giris(loginData) {
+        const { username, password, rememberMe } = loginData;
+
+        if (!username || !password) {
+            throw new Error('İstifadəçi adı və parol mütləqdir');
+        }
+
+        // İstifadəçini tap (username və ya email ilə)
+        const user = Object.values(this.istifadeciler).find(u => 
+            u.username === username || u.email === username
+        );
+
+        if (!user) {
+            throw new Error('İstifadəçi tapılmadı');
+        }
+
+        if (user.password !== this.hashPassword(password)) {
+            throw new Error('Parol səhvdir');
+        }
+
+        // Sessiya yarat
+        this.createSession(user, rememberMe);
+        return user;
+    }
+
+    // Sessiya yaratma
+    createSession(user, rememberMe = false) {
+        const sessionId = Date.now().toString();
+        const session = {
+            id: sessionId,
+            userId: user.id,
+            createdAt: Date.now(),
+            expiresAt: Date.now() + (rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000), // 30 gün və ya 1 gün
+            rememberMe
+        };
+
+        this.sessiyalar[sessionId] = session;
+        localStorage.setItem('taskflow_current_session', JSON.stringify(session));
+        localStorage.setItem('taskflow_sessions', JSON.stringify(this.sessiyalar));
+
+        this.cariIstifadeci = user;
+        this.showMainApp();
+    }
+
+    // Sessiya yoxlaması
+    sessionGecerlidirmi(session) {
+        if (!session || !session.userId || !this.istifadeciler[session.userId]) {
+            return false;
+        }
+        return Date.now() < session.expiresAt;
+    }
+
+    // Çıxış
+    cixis() {
+        const currentSession = localStorage.getItem('taskflow_current_session');
+        if (currentSession) {
+            const session = JSON.parse(currentSession);
+            delete this.sessiyalar[session.id];
+            localStorage.setItem('taskflow_sessions', JSON.stringify(this.sessiyalar));
+        }
+
+        localStorage.removeItem('taskflow_current_session');
+        this.cariIstifadeci = null;
+        this.showLandingPage();
+    }
+
+    // Parol unutma
+    parolUnutma(email) {
+        if (!this.emailGecerlidirmi(email)) {
+            throw new Error('Email formatı düzgün deyil');
+        }
+
+        const user = Object.values(this.istifadeciler).find(u => u.email === email);
+        if (!user) {
+            throw new Error('Bu email ilə qeydiyyatdan keçmiş istifadəçi tapılmadı');
+        }
+
+        // Gerçək tətbiqdə email göndəriləcək, burada sadəcə simulasiya
+        const resetToken = Date.now().toString();
+        user.resetToken = resetToken;
+        user.resetTokenExpiry = Date.now() + 60 * 60 * 1000; // 1 saat
+
+        this.saveUsers();
+        return resetToken;
+    }
+
+    // İstifadəçiləri saxla
+    saveUsers() {
+        localStorage.setItem('taskflow_users', JSON.stringify(this.istifadeciler));
+    }
+
+    // Landing səhifəsini göstər
+    showLandingPage() {
+        document.getElementById('landingPage').style.display = 'flex';
+        document.querySelector('.container').classList.add('app-hidden');
+    }
+
+    // Ana tətbiqi göstər
+    showMainApp() {
+        document.getElementById('landingPage').style.display = 'none';
+        document.querySelector('.container').classList.remove('app-hidden');
+        
+        // İstifadəçi məlumatlarını yenilə
+        this.updateUserUI();
+    }
+
+    // İstifadəçi interfeysi yeniləmə
+    updateUserUI() {
+        if (this.cariIstifadeci) {
+            document.getElementById('authButtons').style.display = 'none';
+            document.getElementById('userInfo').style.display = 'flex';
+            document.getElementById('userName').textContent = this.cariIstifadeci.firstName + ' ' + this.cariIstifadeci.lastName;
+            document.getElementById('userAvatar').textContent = this.cariIstifadeci.avatar;
+        } else {
+            document.getElementById('authButtons').style.display = 'flex';
+            document.getElementById('userInfo').style.display = 'none';
+        }
+    }
+
+    // Cari istifadəçi məlumatı
+    getCurrentUser() {
+        return this.cariIstifadeci;
+    }
+
+    // İstifadəçi statistikalarını yenilə
+    updateUserStats(action) {
+        if (!this.cariIstifadeci) return;
+
+        switch(action) {
+            case 'issue_created':
+                this.cariIstifadeci.stats.issuesCreated++;
+                break;
+            case 'issue_completed':
+                this.cariIstifadeci.stats.issuesCompleted++;
+                break;
+            case 'project_created':
+                this.cariIstifadeci.stats.activeProjects++;
+                break;
+        }
+
+        this.istifadeciler[this.cariIstifadeci.id] = this.cariIstifadeci;
+        this.saveUsers();
+    }
+}
+
 class TaskFlowLayiheIdareetmesi {
     constructor() {
-        this.meseleleri = JSON.parse(localStorage.getItem('taskflow_meseleleri')) || [];
-        this.layiheler = JSON.parse(localStorage.getItem('taskflow_layiheler')) || [
+        // Cari istifadəçi məlumatını al
+        this.auth = new TaskFlowAuth();
+        this.cariIstifadeci = this.auth.getCurrentUser();
+        
+        if (!this.cariIstifadeci) {
+            console.error('İstifadəçi giriş etməyib!');
+            return;
+        }
+
+        // İstifadəçi-spesifik data key-ləri
+        const userDataKey = `taskflow_${this.cariIstifadeci.id}`;
+        
+        this.meseleleri = JSON.parse(localStorage.getItem(`${userDataKey}_meseleleri`)) || [];
+        this.layiheler = JSON.parse(localStorage.getItem(`${userDataKey}_layiheler`)) || [
             { id: 'default', name: 'Əsas Layihə', key: 'PROJ' }
         ];
-        this.sprintler = JSON.parse(localStorage.getItem('taskflow_sprintler')) || [
+        this.sprintler = JSON.parse(localStorage.getItem(`${userDataKey}_sprintler`)) || [
             { id: 'sprint1', name: 'Sprint 1', startDate: null, endDate: null, goal: '', active: false }
         ];
+        
+        // İstifadəçi sistemə öz məlumatları + komanda üzvləri
         this.istifadeciler = [
-            { id: 'current-user', name: 'Cari İstifadəçi' },
+            { 
+                id: this.cariIstifadeci.id, 
+                name: `${this.cariIstifadeci.firstName} ${this.cariIstifadeci.lastName}` 
+            },
             { id: 'john.doe', name: 'Con Do' },
             { id: 'jane.smith', name: 'Ceyn Smit' },
             { id: 'bob.johnson', name: 'Bob Conson' }
@@ -524,9 +793,16 @@ class TaskFlowLayiheIdareetmesi {
     meseleStatusunuIdileYenile(meseleId, yeniStatus) {
         const mesele = this.meseleleri.find(i => i.id === meseleId);
         if (mesele) {
+            const kohneStatus = mesele.status;
             mesele.status = yeniStatus;
             mesele.yenilenmeTarixi = new Date().toISOString();
             this.fealiyyetElavEt(mesele, `Status ${this.statusAdiniAl(yeniStatus)} olaraq dəyişdirildi`);
+            
+            // Əgər məsələ tamamlandısa statistikları yenilə
+            if (yeniStatus === 'done' && kohneStatus !== 'done') {
+                this.auth.updateUserStats('issue_completed');
+            }
+            
             this.yaddaşaSaxla();
             this.render();
         }
@@ -613,6 +889,8 @@ class TaskFlowLayiheIdareetmesi {
             this.meseleleri.unshift(meseleMelumatlari);
             this.meseleNomresi++;
             this.fealiyyetElavEt(meseleMelumatlari, 'Məsələ yaradıldı');
+            // Statistikaları yenilə
+            this.auth.updateUserStats('issue_created');
         }
         
         this.yaddaşaSaxla();
@@ -955,9 +1233,12 @@ class TaskFlowLayiheIdareetmesi {
     }
 
     yaddaşaSaxla() {
-        localStorage.setItem('taskflow_meseleleri', JSON.stringify(this.meseleleri));
-        localStorage.setItem('taskflow_layiheler', JSON.stringify(this.layiheler));
-        localStorage.setItem('taskflow_sprintler', JSON.stringify(this.sprintler));
+        if (!this.cariIstifadeci) return;
+        
+        const userDataKey = `taskflow_${this.cariIstifadeci.id}`;
+        localStorage.setItem(`${userDataKey}_meseleleri`, JSON.stringify(this.meseleleri));
+        localStorage.setItem(`${userDataKey}_layiheler`, JSON.stringify(this.layiheler));
+        localStorage.setItem(`${userDataKey}_sprintler`, JSON.stringify(this.sprintler));
     }
 
     htmliTəmiztə(metn) {
@@ -967,5 +1248,222 @@ class TaskFlowLayiheIdareetmesi {
     }
 }
 
+// Authentication Event Handlers
+class TaskFlowAuthUI {
+    constructor() {
+        this.auth = new TaskFlowAuth();
+        this.app = null;
+        this.initEventListeners();
+    }
+
+    initEventListeners() {
+        // Landing page düymələri
+        document.getElementById('landingLogin')?.addEventListener('click', () => this.openLoginModal());
+        document.getElementById('landingRegister')?.addEventListener('click', () => this.openRegisterModal());
+
+        // Header düymələri
+        document.getElementById('loginBtn')?.addEventListener('click', () => this.openLoginModal());
+        document.getElementById('registerBtn')?.addEventListener('click', () => this.openRegisterModal());
+        document.getElementById('logoutBtn')?.addEventListener('click', () => this.logout());
+
+        // Modal keçidləri
+        document.getElementById('switchToRegister')?.addEventListener('click', () => {
+            this.closeModal('loginModal');
+            this.openRegisterModal();
+        });
+        document.getElementById('switchToLogin')?.addEventListener('click', () => {
+            this.closeModal('registerModal');
+            this.openLoginModal();
+        });
+
+        // Forgot password
+        document.getElementById('forgotPasswordBtn')?.addEventListener('click', () => {
+            this.closeModal('loginModal');
+            this.openForgotPasswordModal();
+        });
+        document.getElementById('backToLogin')?.addEventListener('click', () => {
+            this.closeModal('forgotPasswordModal');
+            this.openLoginModal();
+        });
+
+        // Form submit-ləri
+        document.getElementById('loginSubmitBtn')?.addEventListener('click', () => this.handleLogin());
+        document.getElementById('registerSubmitBtn')?.addEventListener('click', () => this.handleRegister());
+        document.getElementById('forgotSubmitBtn')?.addEventListener('click', () => this.handleForgotPassword());
+
+        // Profile düymələri
+        document.getElementById('profileBtn')?.addEventListener('click', () => this.openProfileModal());
+
+        // Modal bağlama
+        document.querySelectorAll('.modal .close').forEach(closeBtn => {
+            closeBtn.addEventListener('click', (e) => {
+                const modal = e.target.closest('.modal');
+                if (modal) this.closeModal(modal.id);
+            });
+        });
+
+        // Modal kənar sahəyə klik
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    this.closeModal(modal.id);
+                }
+            });
+        });
+
+        // Enter key event-ləri
+        document.getElementById('loginPassword')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') this.handleLogin();
+        });
+        document.getElementById('registerConfirmPassword')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') this.handleRegister();
+        });
+    }
+
+    openLoginModal() {
+        this.clearErrors();
+        document.getElementById('loginModal').style.display = 'block';
+        document.getElementById('loginUsername').focus();
+    }
+
+    openRegisterModal() {
+        this.clearErrors();
+        document.getElementById('registerModal').style.display = 'block';
+        document.getElementById('registerFirstName').focus();
+    }
+
+    openForgotPasswordModal() {
+        this.clearErrors();
+        document.getElementById('forgotPasswordModal').style.display = 'block';
+        document.getElementById('forgotEmail').focus();
+    }
+
+    openProfileModal() {
+        const user = this.auth.getCurrentUser();
+        if (!user) return;
+
+        // Profil məlumatlarını doldur
+        document.getElementById('profileFirstName').value = user.firstName;
+        document.getElementById('profileLastName').value = user.lastName;
+        document.getElementById('profileUsername').value = user.username;
+        document.getElementById('profileEmail').value = user.email;
+        document.getElementById('profileJoinDate').value = new Date(user.joinDate).toLocaleDateString('az-AZ');
+        document.getElementById('profileAvatar').textContent = user.avatar;
+
+        // Statistikaları yenilə
+        document.getElementById('profileIssuesCreated').textContent = user.stats.issuesCreated;
+        document.getElementById('profileIssuesCompleted').textContent = user.stats.issuesCompleted;
+        document.getElementById('profileActiveProjects').textContent = user.stats.activeProjects;
+
+        document.getElementById('profileModal').style.display = 'block';
+    }
+
+    closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+        this.clearErrors();
+    }
+
+    handleLogin() {
+        try {
+            const loginData = {
+                username: document.getElementById('loginUsername').value.trim(),
+                password: document.getElementById('loginPassword').value,
+                rememberMe: document.getElementById('rememberMe').checked
+            };
+
+            this.auth.giris(loginData);
+            this.closeModal('loginModal');
+            this.initMainApp();
+            this.clearLoginForm();
+        } catch (error) {
+            this.showError('loginError', error.message);
+        }
+    }
+
+    handleRegister() {
+        try {
+            const agreeTerms = document.getElementById('agreeTerms').checked;
+            if (!agreeTerms) {
+                throw new Error('İstifadə şərtlərini qəbul etməlisiniz');
+            }
+
+            const userData = {
+                firstName: document.getElementById('registerFirstName').value.trim(),
+                lastName: document.getElementById('registerLastName').value.trim(),
+                username: document.getElementById('registerUsername').value.trim(),
+                email: document.getElementById('registerEmail').value.trim(),
+                password: document.getElementById('registerPassword').value,
+                confirmPassword: document.getElementById('registerConfirmPassword').value
+            };
+
+            this.auth.qeydiyyat(userData);
+            this.closeModal('registerModal');
+            this.initMainApp();
+            this.clearRegisterForm();
+        } catch (error) {
+            this.showError('registerError', error.message);
+        }
+    }
+
+    handleForgotPassword() {
+        try {
+            const email = document.getElementById('forgotEmail').value.trim();
+            const resetToken = this.auth.parolUnutma(email);
+            
+            this.showSuccess('forgotSuccess', 
+                `Parol bərpası linki ${email} ünvanına göndərildi. (Simulasiya: ${resetToken})`);
+            document.getElementById('forgotSubmitBtn').style.display = 'none';
+        } catch (error) {
+            this.showError('forgotError', error.message);
+        }
+    }
+
+    logout() {
+        this.auth.cixis();
+    }
+
+    showError(elementId, message) {
+        const errorElement = document.getElementById(elementId);
+        errorElement.textContent = message;
+        errorElement.style.display = 'block';
+    }
+
+    showSuccess(elementId, message) {
+        const successElement = document.getElementById(elementId);
+        successElement.textContent = message;
+        successElement.style.display = 'block';
+    }
+
+    clearErrors() {
+        document.querySelectorAll('.auth-error, .auth-success').forEach(el => {
+            el.style.display = 'none';
+            el.textContent = '';
+        });
+    }
+
+    clearLoginForm() {
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('rememberMe').checked = false;
+    }
+
+    clearRegisterForm() {
+        document.getElementById('registerFirstName').value = '';
+        document.getElementById('registerLastName').value = '';
+        document.getElementById('registerUsername').value = '';
+        document.getElementById('registerEmail').value = '';
+        document.getElementById('registerPassword').value = '';
+        document.getElementById('registerConfirmPassword').value = '';
+        document.getElementById('agreeTerms').checked = false;
+    }
+
+    initMainApp() {
+        // Ana tətbiqi işə sal
+        if (!this.app) {
+            this.app = new TaskFlowLayiheIdareetmesi();
+        }
+    }
+}
+
 // Tətbiqi başlat
-const app = new TaskFlowLayiheIdareetmesi();
+const authUI = new TaskFlowAuthUI();

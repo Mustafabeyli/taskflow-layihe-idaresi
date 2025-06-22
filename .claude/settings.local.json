@@ -5,7 +5,8 @@
       "Bash(pip install:*)",
       "Bash(python:*)",
       "Bash(open index.html)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(git add:*)"
     ],
     "deny": []
   }

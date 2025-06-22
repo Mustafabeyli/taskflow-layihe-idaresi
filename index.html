@@ -29,14 +29,30 @@
                     <button id="searchBtn" class="search-btn">🔍</button>
                 </div>
                 <button id="createIssueBtn" class="btn-primary">+ Məsələ Yarat</button>
-                <div class="dropdown">
-                    <button class="dropdown-btn">⋮</button>
-                    <div class="dropdown-content">
-                        <button id="exportBtn">📤 İxrac</button>
-                        <button id="importBtn">📥 İdxal</button>
-                        <input type="file" id="importFile" accept=".json" style="display: none;">
-                        <button id="sprintManagementBtn">🏃 Sprint İdarəsi</button>
+                
+                <!-- İstifadəçi Məlumatları -->
+                <div class="user-info" id="userInfo" style="display: none;">
+                    <div class="user-avatar" id="userAvatar">👤</div>
+                    <span class="user-name" id="userName">İstifadəçi</span>
+                    <div class="dropdown">
+                        <button class="dropdown-btn">⋮</button>
+                        <div class="dropdown-content">
+                            <button id="profileBtn">👤 Profil</button>
+                            <button id="settingsBtn">⚙️ Parametrlər</button>
+                            <button id="exportBtn">📤 İxrac</button>
+                            <button id="importBtn">📥 İdxal</button>
+                            <input type="file" id="importFile" accept=".json" style="display: none;">
+                            <button id="sprintManagementBtn">🏃 Sprint İdarəsi</button>
+                            <hr>
+                            <button id="logoutBtn">🚪 Çıxış</button>
+                        </div>
                     </div>
+                </div>
+                
+                <!-- Giriş Düymələri -->
+                <div class="auth-buttons" id="authButtons">
+                    <button id="loginBtn" class="btn-secondary">Giriş</button>
+                    <button id="registerBtn" class="btn-primary">Qeydiyyat</button>
                 </div>
             </div>
         </header>
@@ -407,6 +423,202 @@
                 <div class="modal-footer">
                     <button id="saveSprintBtn" class="btn-primary">Sprinti Saxla</button>
                     <button id="cancelSprintBtn" class="btn-secondary">Ləğv Et</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login Modalı -->
+        <div id="loginModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>TaskFlow-a Giriş</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="auth-form">
+                        <div class="form-group">
+                            <label>Email və ya İstifadəçi Adı:</label>
+                            <input type="text" id="loginUsername" placeholder="Email və ya istifadəçi adı...">
+                        </div>
+                        <div class="form-group">
+                            <label>Parol:</label>
+                            <input type="password" id="loginPassword" placeholder="Parolunuz...">
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="rememberMe">
+                                Məni xatırla
+                            </label>
+                        </div>
+                        <div class="auth-error" id="loginError" style="display: none;"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="loginSubmitBtn" class="btn-primary btn-full">Giriş Et</button>
+                    <button id="forgotPasswordBtn" class="btn-link">Parolunu unutmusan?</button>
+                    <div class="auth-switch">
+                        Hesabın yoxdur? <button id="switchToRegister" class="btn-link">Qeydiyyatdan keç</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Modalı -->
+        <div id="registerModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>TaskFlow-da Qeydiyyat</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="auth-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Ad:</label>
+                                <input type="text" id="registerFirstName" placeholder="Adınız...">
+                            </div>
+                            <div class="form-group">
+                                <label>Soyad:</label>
+                                <input type="text" id="registerLastName" placeholder="Soyadınız...">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>İstifadəçi Adı:</label>
+                            <input type="text" id="registerUsername" placeholder="İstifadəçi adınız...">
+                        </div>
+                        <div class="form-group">
+                            <label>Email:</label>
+                            <input type="email" id="registerEmail" placeholder="Email ünvanınız...">
+                        </div>
+                        <div class="form-group">
+                            <label>Parol:</label>
+                            <input type="password" id="registerPassword" placeholder="Güclü parol yaradın...">
+                        </div>
+                        <div class="form-group">
+                            <label>Parol Təkrarı:</label>
+                            <input type="password" id="registerConfirmPassword" placeholder="Parolu təkrarlayın...">
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="agreeTerms">
+                                İstifadə şərtləri və məxfilik siyasətini qəbul edirəm
+                            </label>
+                        </div>
+                        <div class="auth-error" id="registerError" style="display: none;"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="registerSubmitBtn" class="btn-primary btn-full">Qeydiyyatdan Keç</button>
+                    <div class="auth-switch">
+                        Artıq hesabın var? <button id="switchToLogin" class="btn-link">Giriş et</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forgot Password Modalı -->
+        <div id="forgotPasswordModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Parol Bərpası</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="auth-form">
+                        <p>Email ünvanınızı daxil edin, sizə parol bərpası linki göndərəcəyik:</p>
+                        <div class="form-group">
+                            <label>Email:</label>
+                            <input type="email" id="forgotEmail" placeholder="Email ünvanınız...">
+                        </div>
+                        <div class="auth-error" id="forgotError" style="display: none;"></div>
+                        <div class="auth-success" id="forgotSuccess" style="display: none;"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="forgotSubmitBtn" class="btn-primary btn-full">Bərpa Linki Göndər</button>
+                    <div class="auth-switch">
+                        <button id="backToLogin" class="btn-link">← Giriş səhifəsinə qayıt</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profil Modalı -->
+        <div id="profileModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>İstifadəçi Profili</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="profile-info">
+                        <div class="profile-avatar">
+                            <div class="avatar-large" id="profileAvatar">👤</div>
+                            <button id="changeAvatarBtn" class="btn-small">Avatar Dəyişdir</button>
+                        </div>
+                        <div class="profile-details">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Ad:</label>
+                                    <input type="text" id="profileFirstName" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Soyad:</label>
+                                    <input type="text" id="profileLastName" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>İstifadəçi Adı:</label>
+                                <input type="text" id="profileUsername" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Email:</label>
+                                <input type="email" id="profileEmail" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Qeydiyyat Tarixi:</label>
+                                <input type="text" id="profileJoinDate" readonly>
+                            </div>
+                            <div class="profile-stats">
+                                <div class="stat-item">
+                                    <span>Yaradılmış Məsələlər:</span>
+                                    <span id="profileIssuesCreated">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span>Tamamlanmış Məsələlər:</span>
+                                    <span id="profileIssuesCompleted">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span>Aktiv Layihələr:</span>
+                                    <span id="profileActiveProjects">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="editProfileBtn" class="btn-primary">Profil Redaktə Et</button>
+                    <button id="changePasswordBtn" class="btn-secondary">Parol Dəyişdir</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Landing Səhifəsi (giriş etməyib olanlar üçün) -->
+        <div id="landingPage" class="landing-page">
+            <div class="landing-content">
+                <div class="landing-hero">
+                    <h1>🚀 TaskFlow-a Xoş Gəldiniz</h1>
+                    <p>Azərbaycan dilində peşəkar layihə idarəetmə sistemi</p>
+                    <div class="hero-features">
+                        <div class="feature-item">📋 Məsələ İdarəsi</div>
+                        <div class="feature-item">🏃 Sprint Planlaması</div>
+                        <div class="feature-item">📊 Analitika</div>
+                        <div class="feature-item">👥 Komanda İşi</div>
+                    </div>
+                    <div class="landing-actions">
+                        <button id="landingRegister" class="btn-primary btn-large">Pulsuz Başla</button>
+                        <button id="landingLogin" class="btn-secondary btn-large">Giriş Et</button>
+                    </div>
                 </div>
             </div>
         </div>
