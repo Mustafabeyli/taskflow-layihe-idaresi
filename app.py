@@ -56,8 +56,9 @@ def add_note():
             return render_template('add_note.html')
         
         notes = load_notes()
+        next_id = (max((n['id'] for n in notes), default=0) + 1)
         note = {
-            'id': len(notes) + 1,
+            'id': next_id,
             'title': title,
             'content': content,
             'deadline': deadline if deadline else None,
